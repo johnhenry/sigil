@@ -239,3 +239,81 @@ describe("extending Graphic", () => {
     for (const row of out.split("\n")) assert.equal(row, [...row].reverse().join(""));
   });
 });
+
+describe("option validation", () => {
+  const pixelsOf = (png) => {
+    const chunks = parsePNG(Buffer.from(png.toString(false), "base64"));
+    return { chunks, pixels: inflateSync(chunks.IDAT) };
+  };
+
+  test("size must be a positive finite number", () => {
+    for (const size of ["64' data-x='1", "abc", "", 0, -1, NaN, Infinity]) {
+      for (const Format of [SVG, PNG]) {
+        assert.throws(() => new Format(HASH, { size }), { name: "RangeError", message: /size/ }, `${Format.name} ${size}`);
+      }
+    }
+  });
+
+  test("a numeric string size draws the same as the number", () => {
+    assert.equal(String(new SVG(HASH, { size: "128" })), String(new SVG(HASH, { size: 128 })));
+    assert.equal(String(new PNG(HASH, { size: "128" })), String(new PNG(HASH, { size: 128 })));
+  });
+
+  test("null size means the default", () => {
+    assert.equal(String(new SVG(HASH, { size: null })), String(new SVG(HASH)));
+    assert.equal(String(new PNG(HASH, { size: null })), String(new PNG(HASH)));
+  });
+
+  test("PNG needs a whole number of pixels, SVG does not", () => {
+    assert.throws(() => new PNG(HASH, { size: 64.5 }), { name: "RangeError", message: /size/ });
+    assert.match(String(new SVG(HASH, { size: 64.5 })), /width='64.5'/);
+  });
+
+  test("padding must be at least 0 and below 0.5", () => {
+    for (const padding of ["abc", "20", "50%", 0.5, 0.6, 1, -0.1, NaN]) {
+      for (const Format of [SVG, PNG]) {
+        assert.throws(() => new Format(HASH, { padding }), { name: "RangeError", message: /padding/ }, `${Format.name} ${padding}`);
+      }
+    }
+    assert.equal(String(new SVG(HASH, { padding: "0.2" })), String(new SVG(HASH, { padding: "20%" })));
+    assert.equal(String(new SVG(HASH, { padding: null })), String(new SVG(HASH)));
+  });
+
+  test("null saturation and brightness mean the default", () => {
+    assert.equal(String(new SVG(HASH, { saturation: null })), String(new SVG(HASH)));
+    assert.equal(String(new SVG(HASH, { brightness: null })), String(new SVG(HASH)));
+  });
+
+  test("null options mean the defaults", () => {
+    assert.equal(String(new SVG(HASH, null)), String(new SVG(HASH)));
+  });
+
+  test("saturation and brightness must be finite numbers, when they are used", () => {
+    for (const name of ["saturation", "brightness"]) {
+      for (const bad of ["abc", NaN, Infinity]) {
+        assert.throws(() => new SVG(HASH, { [name]: bad }), { name: "RangeError", message: new RegExp(name) });
+        // documented as ignored when `foreground` is set
+        assert.doesNotThrow(() => new SVG(HASH, { [name]: bad, foreground: "f00" }));
+      }
+    }
+    assert.equal(String(new SVG(HASH, { brightness: "0.7" })), String(new SVG(HASH, { brightness: 0.7 })));
+  });
+
+  test("color channels are clamped to 0-255", () => {
+    assert.deepEqual(colorToArray([300, -5, 1000, 300]), [255, 0, 255, 255]);
+    // a negative alpha has always drawn as opaque
+    assert.deepEqual(colorToArray([1, 2, 3, -5]), [1, 2, 3, 255]);
+    assert.equal(fill(String(new SVG(HASH, { foreground: [300, -5, 0] }))), "rgba(255,0,0,1)");
+  });
+
+  test("out-of-range colors still give a valid PNG", () => {
+    for (const options of [
+      { foreground: [300, 0, 0] },
+      { background: [0, -20, 999, 400] },
+      { saturation: 2, brightness: 2 },
+    ]) {
+      const { chunks } = pixelsOf(new PNG(HASH, options));
+      assert.equal(chunks.PLTE.length, 3 * 256, JSON.stringify(options));
+    }
+  });
+});

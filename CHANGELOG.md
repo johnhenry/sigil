@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Numeric options are checked.** `size` must be a positive finite number (a
+  whole number for PNG), `padding` at least 0 and below 0.5, and `saturation`
+  and `brightness` finite. Anything else throws a `RangeError`. Before, such
+  values were copied into the SVG markup, drew `NaN` or negative rectangles,
+  or produced a broken PNG. Numeric strings such as `"128"` still work, and
+  now also work for PNG.
+- **Out-of-range colors no longer corrupt PNGs.** Color array values are
+  clamped to 0-255; a negative alpha still counts as opaque.
+- **`null` means "use the default" for every option**, including `size`,
+  `saturation`, `brightness` and the options object itself. Before,
+  `saturation: null` drew grey and `brightness: null` drew black.
+
 ## 0.0.0 — joins the @johnhenry family, renamed `@johnhenry/sigil` (2026-11-07)
 
 Previously published as `liedenticon`, last unscoped release 1.0.1. This is
