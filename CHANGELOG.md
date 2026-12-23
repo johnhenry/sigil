@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+In #4.
+
 ### Fixed
 
 - **Numeric options are checked.** `size` must be a positive finite number (a
