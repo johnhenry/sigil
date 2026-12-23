@@ -1,5 +1,7 @@
 const HEX = /^[0-9a-f]*$/i;
 
+const clamp = (channel) => Math.min(255, Math.max(0, channel));
+
 const expand = (digit) => parseInt(digit.repeat(2), 16);
 
 /**
@@ -7,7 +9,8 @@ const expand = (digit) => parseInt(digit.repeat(2), 16);
  *
  * Accepts a hex string of 1, 2, 3, 4, 6 or 8 digits (with or without `#`),
  * a number (`0xRRGGBB`, or `0xRRGGBBAA` when it is larger than `0xffffff`),
- * or an `[r, g, b]` / `[r, g, b, a]` array.
+ * or an `[r, g, b]` / `[r, g, b, a]` array. Array values outside 0-255 are
+ * clamped (a negative alpha counts as opaque).
  *
  * @param {string | number | number[]} input
  * @returns {[number, number, number, number]}
@@ -23,7 +26,8 @@ export default function colorToArray(input) {
       );
     }
     const [red, green, blue, alpha = 255] = input;
-    return [red, green, blue, alpha];
+    // A negative alpha has always drawn as opaque; keep it that way.
+    return [clamp(red), clamp(green), clamp(blue), alpha < 0 ? 255 : clamp(alpha)];
   }
 
   let hex;

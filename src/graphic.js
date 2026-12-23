@@ -27,6 +27,32 @@ const parsePadding = (padding) => {
   return index > 0 ? Number(padding.slice(0, index)) / 100 : Number(padding);
 };
 
+// Options end up in markup and pixel offsets, so only real numbers get through.
+const parseSize = (value) => {
+  const size = Number(value);
+  if (!(Number.isFinite(size) && size > 0)) {
+    throw new RangeError("size must be a positive, finite number");
+  }
+  return size;
+};
+
+const checkPadding = (value) => {
+  const padding = Number(parsePadding(value));
+  // Half the image or more on each side leaves no room for the grid.
+  if (!(padding >= 0 && padding < 0.5)) {
+    throw new RangeError('padding must be at least 0 and below 0.5 (or "0%" up to "50%")');
+  }
+  return padding;
+};
+
+const parseTone = (name, value) => {
+  const tone = Number(value);
+  if (!Number.isFinite(tone)) {
+    throw new RangeError(`${name} must be a finite number`);
+  }
+  return tone;
+};
+
 /**
  * Draw the 5x5, horizontally mirrored grid onto `image` with `rectangle`.
  */
@@ -60,20 +86,22 @@ export const render = (hash, { size, padding, background, foreground }, image, r
  * (return the drawn image) and `toString`.
  */
 export default class Graphic {
-  constructor(hash, options = {}) {
-    const {
-      size = defaults.size,
-      saturation = defaults.saturation,
-      brightness = defaults.brightness,
-    } = options;
+  constructor(hash, options) {
     // `??` rather than destructuring defaults: null means "use the default",
     // and 0 (black) is a real color.
-    const padding = parsePadding(options.padding ?? defaults.padding);
-    const background = options.background ?? defaults.background;
+    const opts = options ?? {};
+    const size = parseSize(opts.size ?? defaults.size);
+    const padding = checkPadding(opts.padding ?? defaults.padding);
+    const background = opts.background ?? defaults.background;
     hash = normalizeHash(hash);
+    // saturation and brightness are only read when the color is derived.
     const foreground =
-      options.foreground ??
-      hsl2rgb(parseInt(hash.slice(-7), 16) / 0xfffffff, saturation, brightness);
+      opts.foreground ??
+      hsl2rgb(
+        parseInt(hash.slice(-7), 16) / 0xfffffff,
+        parseTone("saturation", opts.saturation ?? defaults.saturation),
+        parseTone("brightness", opts.brightness ?? defaults.brightness)
+      );
     this.image = this.renderImage(hash, size, padding, background, foreground);
   }
 

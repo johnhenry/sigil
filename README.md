@@ -115,15 +115,19 @@ Both classes take the same options object as their second argument.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `size` | `64` | Width and height in pixels. |
-| `padding` | `0` | Space around the grid: a fraction of `size` (`0.2`) or a percentage string (`"20%"`). |
+| `size` | `64` | Width and height in pixels, above 0. PNG needs a whole number. |
+| `padding` | `0` | Space around the grid: a fraction of `size` (`0.2`) or a percentage string (`"20%"`). At least 0 and below 0.5 (50%). |
 | `foreground` | derived | The cell color. By default a hue taken from the hash, at `saturation` and `brightness`. |
 | `background` | transparent | The background color. |
 | `saturation` | `0.75` | Saturation (0-1) of the derived foreground. |
 | `brightness` | `0.5` | Lightness (0-1) of the derived foreground. |
 
-`null` for `foreground` or `background` means "use the default". Cells are
-whole pixels, so the grid is centered and any remainder becomes extra padding.
+`null` for any option means "use the default". Cells are whole pixels, so the
+grid is centered and any remainder becomes extra padding.
+
+A `size`, `padding`, `saturation` or `brightness` that isn't a usable number
+throws a `RangeError` (numeric strings such as `"128"` are accepted).
+`saturation` and `brightness` are not read when `foreground` is set.
 
 ## Colors
 
@@ -133,14 +137,17 @@ whole pixels, so the grid is centered and any remainder becomes extra padding.
   digits are greys (`"f"`, `"f8"`); the 2, 4 and 8 digit forms carry alpha.
 - **numbers**: `0xRRGGBB`, or `0xRRGGBBAA` when larger than `0xffffff`.
   Leading zero channels are kept (`0x00ff00` is green).
-- **arrays**: `[r, g, b]` or `[r, g, b, a]`, each 0-255.
+- **arrays**: `[r, g, b]` or `[r, g, b, a]`, each 0-255. Values outside that
+  range are clamped (a negative alpha counts as opaque).
 
 `colorToArray(color)` is exported and returns `[r, g, b, a]`.
 
 ## Adding a new output format
 
-`SVG` and `PNG` both extend `Graphic`, which validates options and derives the
-colors, then calls `renderImage`. The exported `render` helper walks the
+`SVG` and `PNG` both extend `Graphic`, which checks the hash, `size`,
+`padding`, `saturation` and `brightness`, derives the foreground color, then
+calls `renderImage`. Colors you pass in reach `renderImage` as you wrote them;
+`colorToArray` parses and checks them. The exported `render` helper walks the
 mirrored 5x5 grid and calls your `rectangle` function once per cell. A new
 format implements `renderImage` and `toString`:
 

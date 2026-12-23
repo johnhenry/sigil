@@ -1,14 +1,15 @@
 /**
  * A color: a hex string of 1, 2, 3, 4, 6 or 8 digits (with or without `#`),
  * a number (`0xRRGGBB`, or `0xRRGGBBAA` above `0xffffff`), or an
- * `[r, g, b]` / `[r, g, b, a]` array of 0-255 values.
+ * `[r, g, b]` / `[r, g, b, a]` array of 0-255 values. Array values outside
+ * that range are clamped (a negative alpha counts as opaque).
  */
 export type Color = string | number | [number, number, number] | [number, number, number, number];
 
 export interface Options {
-  /** Width and height in pixels. Default 64. */
+  /** Width and height in pixels, above 0. Default 64. PNG needs a whole number. */
   size?: number;
-  /** Space around the grid, as a fraction of `size` (0.2) or a percentage string ("20%"). Default 0. */
+  /** Space around the grid, as a fraction of `size` (0.2) or a percentage string ("20%"). At least 0 and below 0.5. Default 0. */
   padding?: number | string;
   /** Saturation of the derived foreground, 0-1. Default 0.75. Ignored when `foreground` is set. */
   saturation?: number;

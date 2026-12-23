@@ -12,6 +12,9 @@ const rectangle = (x, y, w, h, color, image) => {
 /** An identicon rendered as a palette PNG. */
 export default class PNG extends Graphic {
   renderImage(hash, size, padding, background, foreground) {
+    if (!Number.isInteger(size)) {
+      throw new RangeError("size must be a whole number of pixels for a PNG");
+    }
     return render(
       hash,
       { size, padding, background, foreground },
