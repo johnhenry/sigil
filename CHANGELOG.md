@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-26)
 
 In #4.
 
@@ -17,6 +17,13 @@ In #4.
 - **`null` means "use the default" for every option**, including `size`,
   `saturation`, `brightness` and the options object itself. Before,
   `saturation: null` drew grey and `brightness: null` drew black.
+
+### Upgrading
+
+- `^0.0.0` matches only `0.0.0`; change the range.
+- Icons with valid options do not change. If `size`, `padding`, `saturation`
+  or `brightness` come from users, catch the `RangeError`.
+- If you passed `saturation: null` or `brightness: null` to get 0, pass `0`.
 
 ## 0.0.0 — joins the @johnhenry family, renamed `@johnhenry/sigil` (2026-11-07)
 
